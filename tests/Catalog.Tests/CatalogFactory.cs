@@ -10,7 +10,7 @@ using Microsoft.IdentityModel.Tokens;
 
 namespace Catalog.Tests;
 
-internal sealed class CatalogFactory(string environment = "Development") : WebApplicationFactory<Program>
+internal sealed class CatalogFactory(string environment = "Development", bool seedDemo = false) : WebApplicationFactory<Program>
 {
     private readonly string database = Path.Combine(Path.GetTempPath(), $"{Guid.NewGuid()}.db");
     private readonly SymmetricSecurityKey key = new(RandomNumberGenerator.GetBytes(32));
@@ -18,6 +18,7 @@ internal sealed class CatalogFactory(string environment = "Development") : WebAp
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment(environment);
+        builder.UseSetting("SeedDemo", seedDemo.ToString());
         builder.UseSetting("ConnectionStrings:Catalog", $"Data Source={database};Pooling=False");
         builder.ConfigureServices(services =>
             services.PostConfigure<JwtBearerOptions>("Bearer", options =>

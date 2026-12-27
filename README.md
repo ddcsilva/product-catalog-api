@@ -3,29 +3,42 @@
 [![CI](https://github.com/ddcsilva/catalogo-produtos-api/actions/workflows/ci.yml/badge.svg)](https://github.com/ddcsilva/catalogo-produtos-api/actions/workflows/ci.yml)
 [![Licença MIT](https://img.shields.io/badge/licen%C3%A7a-MIT-blue)](LICENSE)
 
-API REST em C# para manter um catálogo de produtos. Qualquer pessoa pode consultar preços e filtrar produtos por categoria. Para cadastrar, alterar ou excluir itens, a API exige um JWT com o perfil `editor`.
+API REST em C# com uma interface web responsiva para gerenciar produtos. Qualquer pessoa pode consultar preços e filtrar produtos por categoria. Para cadastrar, alterar ou excluir itens, a API exige um JWT com o perfil `editor`.
 
 Este é um projeto de estudo. A [origem do repositório](#origem-e-créditos) e o escopo da implementação atual estão documentados abaixo.
 
-![Swagger UI com duas consultas públicas e três operações protegidas do catálogo](docs/swagger.png)
+![Catálogo em grade com busca, filtros e ações de edição](docs/catalogo.png)
 
 ## Executar localmente
 
-Instale o [SDK do .NET 10](https://dotnet.microsoft.com/download/dotnet/10.0). O SQLite roda no próprio processo da aplicação.
+Instale o [SDK do .NET 10](https://dotnet.microsoft.com/download/dotnet/10.0). A interface e a API rodam no mesmo processo. Não é necessário instalar Node.js nem um servidor de banco de dados.
 
 ```bash
 git clone https://github.com/ddcsilva/catalogo-produtos-api.git
 cd catalogo-produtos-api
 dotnet restore
 dotnet user-jwts create --project src/Catalog.Api --role editor --valid-for 1h --output token
-dotnet run --project src/Catalog.Api
+dotnet run --project src/Catalog.Api --launch-profile Demo
 ```
 
-Copie o token gerado antes de iniciar a API. Abra o [Swagger UI](http://localhost:5186/swagger), clique em **Authorize** e cole apenas o token. Para fazer somente consultas, pule a geração do JWT. O catálogo começa vazio.
+Abra o [catálogo](http://localhost:5186). Para apenas consultar produtos, pule o comando `dotnet user-jwts`. Para alterar dados, copie o token gerado e cole em **Acesso de editor**. A página mantém o token em memória até você sair ou recarregar a aba. Se gerar o primeiro token com a API já em execução, reinicie a aplicação para carregar a chave.
 
-O perfil local usa `http://localhost:5186` e o ambiente `Development`. O [documento OpenAPI](http://localhost:5186/swagger/v1/swagger.json) e o Swagger UI ficam disponíveis apenas nesse ambiente.
+### Demonstração
 
-## Experimentar o catálogo
+O perfil `Demo` cria `src/Catalog.Api/demo.db` com 12 produtos fictícios na primeira execução. As alterações persistem entre sessões. O comando `dotnet run --project src/Catalog.Api` usa o banco normal, que começa vazio e fica separado dos exemplos.
+
+1. Busque por nome ou SKU, selecione uma categoria e ordene por preço. Alterne entre grade e lista.
+2. Clique em um produto para consultar seus dados por ID.
+3. Com acesso de editor, use **Novo produto**, informe um preço em reais, como `18,90`, e salve. O formulário converte o valor para centavos.
+4. Use o lápis para editar ou a lixeira para excluir. A exclusão pede confirmação.
+
+A [interface](src/Catalog.Api/wwwroot) usa HTML, CSS e JavaScript sem dependências externas em tempo de execução. Para este catálogo pequeno, a página consulta a API em lotes de 100 itens e aplica busca, filtros, ordenação e paginação no navegador. As ilustrações geradas com IA ficam vinculadas aos SKUs de exemplo. Os demais itens usam um ícone padrão. A fonte DM Sans é distribuída sob a [licença SIL OFL](src/Catalog.Api/wwwroot/fonts/OFL.txt).
+
+## Experimentar a API pelo Swagger
+
+O [Swagger UI](http://localhost:5186/swagger) e o [documento OpenAPI](http://localhost:5186/swagger/v1/swagger.json) ficam disponíveis apenas em `Development`. Clique em **Authorize** no Swagger e cole o token antes de enviar operações de escrita.
+
+![Swagger UI com duas consultas públicas e três operações protegidas do catálogo](docs/swagger.png)
 
 No Swagger, abra **POST /api/products**, clique em **Try it out** e envie o JSON abaixo.
 
@@ -50,6 +63,7 @@ curl 'http://localhost:5186/api/products?category=Bebidas&offset=0&limit=10'
 | --- | --- | --- | --- |
 | GET | `/api/products` | Listar em ordem de ID | 200 |
 | GET | `/api/products/{id}` | Consultar por ID | 200 |
+| GET | `/api/editor` | Validar o perfil do editor na interface | 204 |
 | POST | `/api/products` | Cadastrar | 201 |
 | PUT | `/api/products/{id}` | Substituir todos os campos do cadastro | 204 |
 | DELETE | `/api/products/{id}` | Excluir | 204 |
@@ -77,7 +91,7 @@ O [GitHub Actions](.github/workflows/ci.yml) verifica dependências diretas e tr
 
 ### Configuração local
 
-- O EF Core cria `src/Catalog.Api/catalog.db` na primeira execução com `dotnet run`. A variável `ConnectionStrings__Catalog` permite escolher outro arquivo. A criação inicial usa `EnsureCreatedAsync` e não atualiza esquemas existentes.
+- No perfil padrão, o EF Core cria `src/Catalog.Api/catalog.db` na primeira execução. A variável `ConnectionStrings__Catalog` permite escolher outro arquivo. A criação inicial usa `EnsureCreatedAsync` e não atualiza esquemas existentes.
 - O comando `dotnet user-jwts` guarda a chave de desenvolvimento fora do repositório. Gere outro token quando o anterior expirar. Mantenha tokens e chaves em sigilo.
 - O exemplo foi preparado para uso local. Antes de expô-lo em rede, configure HTTPS, hosts permitidos, um emissor confiável de tokens e a audiência da API. O projeto não inclui um servidor de identidade.
 

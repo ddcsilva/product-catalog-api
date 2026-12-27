@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Produtos · Catálogo</title>
+  <link rel="icon" href="box.svg">
+  <link rel="stylesheet" href="catalog.css">
+  <script type="module" src="catalog.js"></script>
+</head>
+<body>
+  <header>
+    <nav class="wrap" aria-label="Principal">
+      <a class="brand" href="/"><img src="box.svg" width="33" height="35" alt="">Catálogo</a>
+      <a class="docs" href="/swagger" target="_blank" rel="noopener" hidden>
+        <svg><use href="icons.svg#book"/></svg>Swagger<svg><use href="icons.svg#external"/></svg>
+      </a>
+      <button id="access"><svg><use href="icons.svg#key"/></svg><span>Acesso de editor</span></button>
+    </nav>
+  </header>
+  <main class="wrap">
+    <div class="heading">
+      <h1>Produtos</h1><span id="count" hidden></span>
+      <button class="primary" id="create"><svg><use href="icons.svg#plus"/></svg>Novo produto</button>
+    </div>
+    <div class="filters">
+      <label class="search">
+        <svg><use href="icons.svg#search"/></svg>
+        <input type="search" id="search" placeholder="Buscar por nome ou SKU" aria-label="Buscar por nome ou SKU">
+      </label>
+      <label class="select">
+        <svg><use href="icons.svg#filter"/></svg>
+        <select id="category" aria-label="Categoria"><option value="">Todas as categorias</option></select>
+        <svg><use href="icons.svg#down"/></svg>
+      </label>
+      <label class="select">
+        <svg><use href="icons.svg#sort"/></svg>
+        <select id="order" aria-label="Ordenar por">
+          <option value="id">Por cadastro</option>
+          <option value="recent">Mais recentes</option>
+          <option value="name">Nome (A a Z)</option>
+          <option value="cheap">Menor preço</option>
+          <option value="expensive">Maior preço</option>
+        </select>
+        <svg><use href="icons.svg#down"/></svg>
+      </label>
+      <div class="views" role="group" aria-label="Visualização">
+        <button aria-label="Grade" title="Grade" aria-pressed="true"><svg><use href="icons.svg#grid"/></svg></button>
+        <button aria-label="Lista" title="Lista" aria-pressed="false"><svg><use href="icons.svg#list"/></svg></button>
+      </div>
+    </div>
+    <div id="status" role="status">Carregando produtos…</div>
+    <section id="products" aria-label="Produtos"></section>
+    <nav class="pages" aria-label="Paginação" hidden>
+      <span id="range" aria-live="polite"></span>
+      <button aria-label="Página anterior" id="previous"><svg><use href="icons.svg#back"/></svg></button>
+      <span id="page"></span>
+      <button aria-label="Próxima página" id="next"><svg><use href="icons.svg#next"/></svg></button>
+    </nav>
+  </main>
+
+  <template id="card">
+    <article>
+      <button class="inspect">
+        <span class="photo"></span>
+        <span class="info">
+          <strong></strong>
+          <span class="meta"><span class="group"></span><span class="sku"></span></span>
+        </span>
+        <span class="price"></span>
+      </button>
+      <div class="actions">
+        <button class="edit"><svg><use href="icons.svg#edit"/></svg></button>
+        <button class="delete"><svg><use href="icons.svg#delete"/></svg></button>
+      </div>
+    </article>
+  </template>
+
+  <dialog id="login" aria-labelledby="accessTitle">
+    <form>
+      <h2 id="accessTitle">Acesso de editor</h2>
+      <p>Na raiz do projeto, execute o comando abaixo. Se for o primeiro token, reinicie a API após gerá-lo.</p>
+      <code>dotnet user-jwts create --project src/Catalog.Api --role editor --valid-for 1h --output token</code>
+      <label>Token JWT<input type="password" name="token" required autocomplete="off" placeholder="Cole o token aqui"></label>
+      <small>O token fica na memória até você sair ou recarregar a página.</small>
+      <p role="alert"></p>
+      <footer><button type="button" data-close>Cancelar</button><button class="primary">Entrar</button></footer>
+    </form>
+  </dialog>
+
+  <dialog id="details" aria-labelledby="detailTitle">
+    <div class="photo"></div>
+    <div class="content">
+      <h2 id="detailTitle"></h2>
+      <p class="price"></p>
+      <dl>
+        <dt>Categoria</dt><dd></dd>
+        <dt>SKU</dt><dd></dd>
+        <dt>ID</dt><dd></dd>
+      </dl>
+      <footer><button type="button" data-close>Fechar</button><button class="primary" id="change">Editar produto</button></footer>
+    </div>
+  </dialog>
+
+  <dialog id="editor" aria-labelledby="editTitle">
+    <form>
+      <h2 id="editTitle">Novo produto</h2>
+      <label>Nome do produto<input required maxlength="120" name="name" placeholder="Ex. Café torrado" pattern=".*\S.*"></label>
+      <label>SKU<input required name="sku" maxlength="32" pattern="[A-Za-z0-9][A-Za-z0-9\-]*"
+        title="Comece com uma letra ou número. Use apenas letras sem acento, números e hífens." placeholder="Ex. CAF-250"></label>
+      <label>Categoria<input required name="category" maxlength="60" list="categories" pattern=".*\S.*" placeholder="Selecione ou digite uma categoria"></label>
+      <datalist id="categories"></datalist>
+      <label>Preço (R$)<input required name="price" inputmode="decimal" maxlength="11" placeholder="0,00"
+        pattern="[0-9]+([.,][0-9]{1,2})?" title="Informe o preço em reais, por exemplo 18,90."></label>
+      <p role="alert"></p>
+      <footer><button type="button" data-close>Cancelar</button><button class="primary">Salvar produto</button></footer>
+    </form>
+  </dialog>
+
+  <dialog id="remove" aria-labelledby="removeTitle">
+    <form>
+      <h2 id="removeTitle">Excluir produto?</h2>
+      <p>O produto <strong></strong> será removido do catálogo. Esta ação não pode ser desfeita.</p>
+      <p role="alert"></p>
+      <footer><button type="button" data-close>Cancelar</button><button class="danger">Excluir produto</button></footer>
+    </form>
+  </dialog>
+  <div id="toast" role="status"></div>
+</body>
+</html>

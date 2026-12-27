@@ -21,7 +21,11 @@ var app = builder.Build();
 await using (var scope = app.Services.CreateAsyncScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<CatalogDb>();
-    await db.Database.EnsureCreatedAsync();
+    var created = await db.Database.EnsureCreatedAsync();
+    if (created && app.Environment.IsDevelopment() && app.Configuration.GetValue<bool>("SeedDemo"))
+    {
+        await DemoProducts.SeedAsync(db);
+    }
 }
 
 app.UseExceptionHandler();
@@ -30,15 +34,19 @@ if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();
     app.UseSwaggerUI();
-    app.MapGet("/", () => Results.Redirect("/swagger")).ExcludeFromDescription();
 }
 else
 {
     app.UseHttpsRedirection();
 }
 
+app.UseDefaultFiles();
+app.UseStaticFiles();
 app.UseAuthentication();
 app.UseAuthorization();
+app.MapGet("/api/editor", () => Results.NoContent())
+    .RequireAuthorization(policy => policy.RequireRole("editor"))
+    .ExcludeFromDescription();
 app.MapControllers();
 app.Run();
 
