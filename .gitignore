@@ -396,3 +396,14 @@ FodyWeavers.xsd
 
 # JetBrains Rider
 *.sln.iml
+
+# Local SQLite files and private settings
+*.db
+*.db-*
+*.sqlite
+*.sqlite-*
+.env
+.env.*
+appsettings.Local.json
+*.pem
+*.key
